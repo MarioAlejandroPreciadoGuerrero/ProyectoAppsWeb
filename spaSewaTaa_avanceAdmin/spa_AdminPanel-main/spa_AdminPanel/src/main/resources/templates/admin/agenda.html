@@ -41,9 +41,9 @@
                 <tbody>
                 <!-- Recorre la lista 'citas' enviada desde el controlador -->
                 <tr th:each="cita : ${citas}">
-                    <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')} ?: ${cita.fechaHora}">10/10/2026 09:00</td>
-                    <td th:text="${cita.servicio?.nombre} ?: 'Sin asignar'">Tratamiento Facial</td>
-                    <td th:text="${cita.usuario?.nombre}">María López</td>
+                    <td th:text="${cita.fecha_hora_inicio != null ? #temporals.format(cita.fecha_hora_inicio, 'dd/MM/yyyy HH:mm') : 'Sin fecha'}">10/10/2026 09:00</td>
+                    <td th:text="${cita.servicio != null ? cita.servicio.nombre : 'Sin asignar'}">Tratamiento Facial</td>
+                    <td th:text="${cita.usuario != null ? cita.usuario.nombre : 'Sin usuario'}">María López</td>
                     <td>
                         <span class="badge" th:text="${cita.estado}">PENDIENTE</span>
                     </td>

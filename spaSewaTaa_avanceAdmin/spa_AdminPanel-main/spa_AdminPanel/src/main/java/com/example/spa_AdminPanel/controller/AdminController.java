@@ -71,7 +71,8 @@ public class AdminController {
     }
 
     @GetMapping("/agenda")
-    public String agenda() {
+    public String agenda(Model model) {
+        model.addAttribute("citas", citaService.obtenerCitas());
         return "admin/agenda";
     }
 
