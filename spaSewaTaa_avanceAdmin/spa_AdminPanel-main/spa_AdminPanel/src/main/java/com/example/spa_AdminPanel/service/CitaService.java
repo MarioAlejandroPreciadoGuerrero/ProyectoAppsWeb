@@ -56,7 +56,7 @@ public class CitaService {
                 || cita.getTerapeuta() == null
                 || cita.getSala() == null
                 || cita.getCliente().getId_cliente() == null
-                || cita.getServicio().getId_servicio() == null
+                || cita.getServicio().getId() == null
                 || cita.getTerapeuta().getId_terapeuta() == null
                 || cita.getSala().getId_sala() == null
                 || cita.getFecha_hora_inicio() == null) {
@@ -66,7 +66,7 @@ public class CitaService {
         Cliente cliente = clienteRepository.findById(cita.getCliente().getId_cliente())
                 .orElseThrow(() -> new EntityNotFoundException("El cliente no existe"));
 
-        Servicio servicio = servicioRepository.findById(cita.getServicio().getId_servicio())
+        Servicio servicio = servicioRepository.findById(cita.getServicio().getId())
                 .orElseThrow(() -> new EntityNotFoundException("El servicio no existe"));
 
         Terapeuta terapeuta = terapeutaRepository.findById(cita.getTerapeuta().getId_terapeuta())
@@ -83,7 +83,7 @@ public class CitaService {
         }
         if (terapeuta.getServicios() == null || terapeuta.getServicios().stream()
                 .noneMatch(servicioAsignado -> Objects.equals(
-                        servicioAsignado.getId_servicio(), servicio.getId_servicio()))) {
+                        servicioAsignado.getId(), servicio.getId()))) {
             throw new IllegalStateException("El terapeuta no está asignado al servicio seleccionado");
         }
         if (terapeuta.getSucursal() == null || sala.getSucursal() == null

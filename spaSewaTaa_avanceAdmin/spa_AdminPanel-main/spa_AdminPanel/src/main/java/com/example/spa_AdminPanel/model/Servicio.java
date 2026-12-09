@@ -18,7 +18,7 @@ public class Servicio {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id_servicio;
+    private Long id;
 
     @Column(nullable = false)
     private String nombre;

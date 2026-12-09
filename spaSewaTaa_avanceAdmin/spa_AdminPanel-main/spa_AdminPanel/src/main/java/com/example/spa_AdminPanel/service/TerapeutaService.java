@@ -101,10 +101,10 @@ public class TerapeutaService {
         }
         return servicios.stream()
                 .map(servicio -> {
-                    if (servicio == null || servicio.getId_servicio() == null) {
+                    if (servicio == null || servicio.getId() == null) {
                         throw new IllegalArgumentException("Cada servicio asignado debe tener un identificador");
                     }
-                    return servicioRepository.findById(servicio.getId_servicio())
+                    return servicioRepository.findById(servicio.getId())
                             .orElseThrow(() -> new EntityNotFoundException("Uno de los servicios no existe"));
                 })
                 .distinct()

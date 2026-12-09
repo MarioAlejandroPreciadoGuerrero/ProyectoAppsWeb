@@ -40,7 +40,7 @@ public class ServicioController {
     @PostMapping
     public String crear(@ModelAttribute("servicio") Servicio servicio) {
         try {
-            servicio.setId_servicio(null);
+            servicio.setId(null);
             servicioService.guardarServicio(servicio);
             return "redirect:/servicios";
         } catch (IllegalArgumentException exception) {
