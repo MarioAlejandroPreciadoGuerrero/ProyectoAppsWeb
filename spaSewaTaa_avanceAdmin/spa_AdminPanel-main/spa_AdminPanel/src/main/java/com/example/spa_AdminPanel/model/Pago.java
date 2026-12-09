@@ -19,20 +19,20 @@ public class Pago {
     private Long id_pago;
 
     @OneToOne
-    @JoinColumn(name = "id_cita", nullable = false)
+    @JoinColumn(name = "id_cita", nullable = false, unique = true)
     private Cita cita;
 
     @ManyToOne
     @JoinColumn(name = "id_metodo_pago", nullable = false)
     private MetodoPago metodoPago;
 
-    @Column
+    @Column(nullable = false)
     private Double monto;
 
-    @Column
+    @Column(nullable = false)
     private LocalDateTime fecha_pago;
 
-    @Column
+    @Column(name = "estado_pago", nullable = false)
     @Enumerated(EnumType.STRING)
     private EstadoPago estado_pago;
 }

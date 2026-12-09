@@ -33,7 +33,7 @@
                 <tr>
                     <th>Fecha y Hora</th>
                     <th>Servicio</th>
-                    <th>Cliente</th>
+                    <th>Usuario</th>
                     <th>Estado</th>
                     <th>Acciones</th>
                 </tr>
@@ -43,7 +43,7 @@
                 <tr th:each="cita : ${citas}">
                     <td th:text="${#temporals.format(cita.fechaHora, 'dd/MM/yyyy HH:mm')} ?: ${cita.fechaHora}">10/10/2026 09:00</td>
                     <td th:text="${cita.servicio?.nombre} ?: 'Sin asignar'">Tratamiento Facial</td>
-                    <td th:text="${cita.cliente?.nombre} ?: ${cita.cliente?.usuario?.nombre}">María López</td>
+                    <td th:text="${cita.usuario?.nombre}">María López</td>
                     <td>
                         <span class="badge" th:text="${cita.estado}">PENDIENTE</span>
                     </td>

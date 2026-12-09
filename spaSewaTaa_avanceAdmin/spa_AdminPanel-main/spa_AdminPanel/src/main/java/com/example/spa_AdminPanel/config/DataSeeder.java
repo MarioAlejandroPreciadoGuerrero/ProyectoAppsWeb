@@ -1,18 +1,13 @@
 package com.example.spa_AdminPanel.config;
 
 import com.example.spa_AdminPanel.model.Cita;
-import com.example.spa_AdminPanel.model.Cliente;
 import com.example.spa_AdminPanel.model.EstadoCita;
-import com.example.spa_AdminPanel.model.NombreRol;
-import com.example.spa_AdminPanel.model.Rol;
 import com.example.spa_AdminPanel.model.Sala;
 import com.example.spa_AdminPanel.model.Servicio;
 import com.example.spa_AdminPanel.model.Sucursal;
 import com.example.spa_AdminPanel.model.Terapeuta;
 import com.example.spa_AdminPanel.model.Usuario;
 import com.example.spa_AdminPanel.repository.CitaRepository;
-import com.example.spa_AdminPanel.repository.ClienteRepository;
-import com.example.spa_AdminPanel.repository.RolRepository;
 import com.example.spa_AdminPanel.repository.SalaRepository;
 import com.example.spa_AdminPanel.repository.ServicioRepository;
 import com.example.spa_AdminPanel.repository.SucursalRepository;
@@ -26,10 +21,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Locale;
@@ -38,10 +33,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Component
-@Profile("!prod")
+@Profile("demo")
 public class DataSeeder implements ApplicationRunner {
 
-    private static final String ADMIN_EMAIL = "admin@spasewataa.com";
+    private static final String ADMIN_EMAIL = "admin@spasowataa.com";
     private static final String ADMIN_PASSWORD = "admin123";
     private static final String DEMO_PASSWORD = "prueba123";
 
@@ -52,11 +47,11 @@ public class DataSeeder implements ApplicationRunner {
             new ServicioDemo("Aromaterapia", 45, "Tratamiento de relajación con aceites esenciales", "Bienestar", 600.0)
     );
 
-    private static final List<ClienteDemo> CLIENTES_DEMO = List.of(
-            new ClienteDemo("Mariana López", "mariana.lopez@demo.com", LocalDate.of(1992, 4, 12)),
-            new ClienteDemo("Carlos Ruiz", "carlos.ruiz@demo.com", LocalDate.of(1988, 8, 23)),
-            new ClienteDemo("Valeria Gómez", "valeria.gomez@demo.com", LocalDate.of(1996, 2, 5)),
-            new ClienteDemo("Diego Hernández", "diego.hernandez@demo.com", LocalDate.of(1990, 11, 18))
+    private static final List<UsuarioDemo> USUARIOS_DEMO = List.of(
+            new UsuarioDemo("Mariana López", "mariana.lopez@demo.com"),
+            new UsuarioDemo("Carlos Ruiz", "carlos.ruiz@demo.com"),
+            new UsuarioDemo("Valeria Gómez", "valeria.gomez@demo.com"),
+            new UsuarioDemo("Diego Hernández", "diego.hernandez@demo.com")
     );
 
     private static final List<TerapeutaDemo> TERAPEUTAS_DEMO = List.of(
@@ -76,25 +71,20 @@ public class DataSeeder implements ApplicationRunner {
                     "Masaje con piedras calientes", 3, 9, 0, 1)
     );
 
-    private final RolRepository rolRepository;
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
-    private final ClienteRepository clienteRepository;
     private final ServicioRepository servicioRepository;
     private final SucursalRepository sucursalRepository;
     private final SalaRepository salaRepository;
     private final TerapeutaRepository terapeutaRepository;
     private final CitaRepository citaRepository;
 
-    public DataSeeder(RolRepository rolRepository, UsuarioRepository usuarioRepository,
-                      PasswordEncoder passwordEncoder, ClienteRepository clienteRepository,
+    public DataSeeder(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
                       ServicioRepository servicioRepository, SucursalRepository sucursalRepository,
                       SalaRepository salaRepository, TerapeutaRepository terapeutaRepository,
                       CitaRepository citaRepository) {
-        this.rolRepository = rolRepository;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
-        this.clienteRepository = clienteRepository;
         this.servicioRepository = servicioRepository;
         this.sucursalRepository = sucursalRepository;
         this.salaRepository = salaRepository;
@@ -105,23 +95,8 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(@NonNull ApplicationArguments args) {
-        for (NombreRol nombre : NombreRol.values()) {
-            if (rolRepository.findByNombre(nombre).isEmpty()) {
-                rolRepository.save(Rol.builder().nombre(nombre).build());
-            }
-        }
+        obtenerOCrearUsuario("Administrador de pruebas", ADMIN_EMAIL, ADMIN_PASSWORD);
 
-        if (usuarioRepository.findUsuarioByEmail(ADMIN_EMAIL).isEmpty()) {
-            usuarioRepository.save(Usuario.builder()
-                    .nombre("Administrador de pruebas")
-                    .email(ADMIN_EMAIL)
-                    .contrasenia(passwordEncoder.encode(ADMIN_PASSWORD))
-                    .rol(obtenerRol(NombreRol.ADMIN))
-                    .build());
-        }
-
-        Rol rolCliente = obtenerRol(NombreRol.CLIENTE);
-        Rol rolTerapeuta = obtenerRol(NombreRol.TERAPEUTA);
         Map<String, Servicio> servicios = SERVICIOS_DEMO.stream()
                 .map(this::obtenerOCrearServicio)
                 .collect(Collectors.toMap(servicio -> normalizar(servicio.getNombre()), servicio -> servicio));
@@ -133,21 +108,21 @@ public class DataSeeder implements ApplicationRunner {
                 obtenerOCrearSala(sucursal, 3)
         );
 
-        Map<String, Cliente> clientes = CLIENTES_DEMO.stream()
-                .map(demo -> obtenerOCrearCliente(demo, rolCliente))
-                .collect(Collectors.toMap(cliente -> cliente.getUsuario().getEmail(), cliente -> cliente));
+        Map<String, Usuario> usuarios = USUARIOS_DEMO.stream()
+                .map(demo -> obtenerOCrearUsuario(demo.nombre(), demo.email(), DEMO_PASSWORD))
+                .collect(Collectors.toMap(Usuario::getEmail, usuario -> usuario));
         Map<String, Terapeuta> terapeutas = TERAPEUTAS_DEMO.stream()
-                .map(demo -> obtenerOCrearTerapeuta(demo, rolTerapeuta, sucursal, servicios))
+                .map(demo -> obtenerOCrearTerapeuta(demo, sucursal, servicios))
                 .collect(Collectors.toMap(terapeuta -> terapeuta.getUsuario().getEmail(), terapeuta -> terapeuta));
 
-        Set<Long> clientesConCitas = citaRepository.findAll().stream()
-                .map(Cita::getCliente)
-                .map(Cliente::getId_cliente)
+        Set<Long> usuariosConCitas = citaRepository.findAll().stream()
+                .map(Cita::getUsuario)
+                .map(Usuario::getIdUsuario)
                 .collect(Collectors.toSet());
         LocalDate proximoLunes = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY));
         for (CitaDemo demo : CITAS_DEMO) {
-            Cliente cliente = clientes.get(demo.clienteEmail());
-            if (clientesConCitas.contains(cliente.getId_cliente())) {
+            Usuario usuario = usuarios.get(demo.usuarioEmail());
+            if (usuariosConCitas.contains(usuario.getIdUsuario())) {
                 continue;
             }
 
@@ -155,23 +130,18 @@ public class DataSeeder implements ApplicationRunner {
             LocalDateTime inicio = proximoLunes.plusDays(demo.diaOffset())
                     .atTime(demo.hora(), demo.minuto());
             Cita cita = new Cita();
-            cita.setCliente(cliente);
+            cita.setUsuario(usuario);
             cita.setServicio(servicio);
             cita.setTerapeuta(terapeutas.get(demo.terapeutaEmail()));
             cita.setSala(salas.get(demo.numeroSala() - 1));
             cita.setFecha_hora_inicio(inicio);
-            cita.setFecha_hora_fin(inicio.plusMinutes(servicio.getMinutos_duracion()));
+            cita.setFecha_hora_fin(inicio.plusMinutes(servicio.getDuracion()));
             cita.setEstado(EstadoCita.CONFIRMADA);
             cita.setFecha_creada(LocalDateTime.now());
             cita.setPrecio_total(servicio.getPrecio());
             citaRepository.save(cita);
-            clientesConCitas.add(cliente.getId_cliente());
+            usuariosConCitas.add(usuario.getIdUsuario());
         }
-    }
-
-    private Rol obtenerRol(NombreRol nombre) {
-        return rolRepository.findByNombre(nombre)
-                .orElseThrow(() -> new IllegalStateException("No se pudo crear el rol " + nombre));
     }
 
     private Servicio obtenerOCrearServicio(ServicioDemo demo) {
@@ -180,7 +150,7 @@ public class DataSeeder implements ApplicationRunner {
                 .findFirst()
                 .orElseGet(() -> servicioRepository.save(Servicio.builder()
                         .nombre(demo.nombre())
-                        .minutos_duracion(demo.duracion())
+                        .duracion(demo.duracion())
                         .descripcion(demo.descripcion())
                         .categoria(demo.categoria())
                         .precio(demo.precio())
@@ -197,8 +167,8 @@ public class DataSeeder implements ApplicationRunner {
                         .colonia("Centro")
                         .codigo_postal("06000")
                         .telefono("5550000000")
-                        .hora_apertura(LocalTime.of(9, 0))
-                        .hora_cierre(LocalTime.of(20, 0))
+                        .hora_apertura("09:00")
+                        .hora_cierre("20:00")
                         .build()));
     }
 
@@ -215,21 +185,10 @@ public class DataSeeder implements ApplicationRunner {
                         .build()));
     }
 
-    private Cliente obtenerOCrearCliente(ClienteDemo demo, Rol rolCliente) {
-        Usuario usuario = obtenerOCrearUsuario(demo.nombre(), demo.email(), rolCliente);
-        return clienteRepository.findById(usuario.getId_usuario())
-                .orElseGet(() -> clienteRepository.save(Cliente.builder()
-                        .usuario(usuario)
-                        .fecha_registro(LocalDateTime.now())
-                        .fecha_nacimiento(demo.fechaNacimiento())
-                        .activo(true)
-                        .build()));
-    }
-
-    private Terapeuta obtenerOCrearTerapeuta(TerapeutaDemo demo, Rol rolTerapeuta, Sucursal sucursal,
+    private Terapeuta obtenerOCrearTerapeuta(TerapeutaDemo demo, Sucursal sucursal,
                                               Map<String, Servicio> servicios) {
-        Usuario usuario = obtenerOCrearUsuario(demo.nombre(), demo.email(), rolTerapeuta);
-        return terapeutaRepository.findById(usuario.getId_usuario())
+        Usuario usuario = obtenerOCrearUsuario(demo.nombre(), demo.email(), DEMO_PASSWORD);
+        return terapeutaRepository.findById(usuario.getIdUsuario())
                 .orElseGet(() -> terapeutaRepository.save(Terapeuta.builder()
                         .usuario(usuario)
                         .sucursal(sucursal)
@@ -240,18 +199,14 @@ public class DataSeeder implements ApplicationRunner {
                         .build()));
     }
 
-    private Usuario obtenerOCrearUsuario(String nombre, String email, Rol rol) {
-        Usuario usuario = usuarioRepository.findUsuarioByEmail(email)
+    private Usuario obtenerOCrearUsuario(String nombre, String email, String password) {
+        return usuarioRepository.findUsuarioByEmail(email)
                 .orElseGet(() -> usuarioRepository.save(Usuario.builder()
                         .nombre(nombre)
                         .email(email)
-                        .contrasenia(passwordEncoder.encode(DEMO_PASSWORD))
-                        .rol(rol)
+                        .contrasenia(passwordEncoder.encode(password))
+                        .fechaRegistro(new Date())
                         .build()));
-        if (usuario.getRol() == null || usuario.getRol().getNombre() != rol.getNombre()) {
-            throw new IllegalStateException("El correo de prueba ya está registrado con otro rol: " + email);
-        }
-        return usuario;
     }
 
     private String normalizar(String value) {
@@ -260,10 +215,10 @@ public class DataSeeder implements ApplicationRunner {
 
     private record ServicioDemo(String nombre, int duracion, String descripcion, String categoria, double precio) {}
 
-    private record ClienteDemo(String nombre, String email, LocalDate fechaNacimiento) {}
+    private record UsuarioDemo(String nombre, String email) {}
 
     private record TerapeutaDemo(String nombre, String email, List<String> servicios) {}
 
-    private record CitaDemo(String clienteEmail, String terapeutaEmail, String servicioNombre,
+    private record CitaDemo(String usuarioEmail, String terapeutaEmail, String servicioNombre,
                             int diaOffset, int hora, int minuto, int numeroSala) {}
 }

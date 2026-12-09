@@ -39,7 +39,7 @@ public class ServicioService {
         validarServicio(cambios);
         Servicio servicio = obtenerServicioPorId(idServicio);
         servicio.setNombre(cambios.getNombre());
-        servicio.setMinutos_duracion(cambios.getMinutos_duracion());
+        servicio.setDuracion(cambios.getDuracion());
         servicio.setDescripcion(cambios.getDescripcion());
         servicio.setCategoria(cambios.getCategoria());
         servicio.setPrecio(cambios.getPrecio());
@@ -54,8 +54,9 @@ public class ServicioService {
 
     private void validarServicio(Servicio servicio) {
         if (servicio == null || servicio.getNombre() == null || servicio.getNombre().isBlank()
+                || servicio.getDescripcion() == null || servicio.getDescripcion().isBlank()
                 || servicio.getCategoria() == null || servicio.getCategoria().isBlank()
-                || servicio.getMinutos_duracion() == null || servicio.getMinutos_duracion() <= 0
+                || servicio.getDuracion() == null || servicio.getDuracion() <= 0
                 || servicio.getPrecio() == null || servicio.getPrecio() <= 0) {
             throw new IllegalArgumentException("El servicio requiere nombre, categoría, duración y precio válidos");
         }

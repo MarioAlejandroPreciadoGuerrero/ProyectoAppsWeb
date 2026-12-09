@@ -81,7 +81,7 @@ public class AdminController {
     }
 
     @GetMapping("/clientes")
-    public String clientes() {
-        return "admin/clientes";
+    public String rutaAnteriorUsuarios() {
+        return "redirect:/usuarios";
     }
 }

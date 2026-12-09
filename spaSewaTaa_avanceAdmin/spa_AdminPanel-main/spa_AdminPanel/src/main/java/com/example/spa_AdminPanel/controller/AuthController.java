@@ -1,9 +1,7 @@
 package com.example.spa_AdminPanel.controller;
 
-import com.example.spa_AdminPanel.model.NombreRol;
-import com.example.spa_AdminPanel.model.Rol;
 import com.example.spa_AdminPanel.model.Usuario;
-import com.example.spa_AdminPanel.service.RolService;
+import com.example.spa_AdminPanel.repository.TerapeutaRepository;
 import com.example.spa_AdminPanel.service.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,10 +25,7 @@ public class AuthController {
     private UsuarioService usuarioService;
 
     @Autowired
-    private RolService rolService;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    private TerapeutaRepository terapeutaRepository;
 
     @GetMapping("/")
     public String inicio(HttpSession session) {
@@ -44,8 +38,8 @@ public class AuthController {
                 return "redirect:/admin";
             case "TERAPEUTA":
                 return "redirect:/terapeuta";
-            case "CLIENTE":
-                return "redirect:/cliente";
+            case "USUARIO":
+                return "redirect:/servicios";
             default:
                 return "redirect:/servicios";
         }
@@ -70,11 +64,14 @@ public class AuthController {
         }
 
         // 1. Guardar en tu sesión normal
-        session.setAttribute("id_usuario", usuario.getId_usuario());
-        session.setAttribute("rol_usuario", usuario.getRol().getNombre().name());
+        session.setAttribute("id_usuario", usuario.getIdUsuario());
+        String rol = usuario.getEmail().equalsIgnoreCase("admin@spasowataa.com")
+                ? "ADMIN"
+                : terapeutaRepository.existsById(usuario.getIdUsuario()) ? "TERAPEUTA" : "USUARIO";
+        session.setAttribute("rol_usuario", rol);
 
         // 2. Inyectar la sesión en Spring Security manualmente
-        SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + usuario.getRol().getNombre().name());
+        SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + rol);
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                 usuario.getEmail(), null, Collections.singletonList(authority));
         SecurityContextHolder.getContext().setAuthentication(auth);
@@ -94,29 +91,12 @@ public class AuthController {
     @PostMapping({"/registro", "/auth/registro"})
     public String registrar(@RequestParam String nombre,
                             @RequestParam String email,
-                            @RequestParam("contrasenia") String contrasenia,
-                            @RequestParam(required = false) String telefono,
-                            @RequestParam String nombreRol) {
+                            @RequestParam("contrasenia") String contrasenia) {
         try {
-            String rolDefinir = nombreRol.trim().toLowerCase();
-            NombreRol rol;
-            switch(rolDefinir){
-                case "admin" -> rol = NombreRol.ADMIN;
-                case "terapeuta" -> rol = NombreRol.TERAPEUTA;
-                case "cliente" -> rol = NombreRol.CLIENTE;
-                default -> {
-                    return "redirect:/registro";
-                }
-            }
-
-            Rol rolUsuario = rolService.buscarPorNombre(rol);
-
             Usuario usuario = new Usuario();
             usuario.setNombre(nombre);
             usuario.setEmail(email);
-            usuario.setContrasenia(passwordEncoder.encode(contrasenia));
-            usuario.setTelefono(telefono);
-            usuario.setRol(rolUsuario);
+            usuario.setContrasenia(contrasenia);
 
             usuarioService.registrarUsuario(usuario);
             return "redirect:/login";

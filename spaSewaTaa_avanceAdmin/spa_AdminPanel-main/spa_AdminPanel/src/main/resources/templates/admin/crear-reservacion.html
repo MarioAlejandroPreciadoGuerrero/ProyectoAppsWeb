@@ -14,24 +14,24 @@
         <!-- Envía por POST a /citas mapeado al objeto 'cita' -->
         <form th:action="@{/citas}" th:object="${cita}" method="post" class="form-stack">
 
-            <!-- Selector de Cliente -->
+            <!-- Selector de usuario -->
             <div class="form-group">
-                <label for="cliente">Cliente</label>
-                <select id="cliente" th:field="*{cliente.id_cliente}" required>
-                    <option value="" disabled selected>-- Seleccione un cliente --</option>
-                    <option th:each="cli : ${clientes}"
-                            th:value="${cli.id_cliente}"
-                            th:text="|${cli.usuario?.nombre} - ${cli.usuario?.telefono}|">Cliente</option>
+                <label for="usuario">Usuario</label>
+                <select id="usuario" th:field="*{usuario.idUsuario}" required>
+                    <option value="" disabled selected>-- Seleccione un usuario --</option>
+                    <option th:each="usuario : ${usuarios}"
+                            th:value="${usuario.idUsuario}"
+                            th:text="|${usuario.nombre} - ${usuario.email}|">Usuario</option>
                 </select>
             </div>
 
             <!-- Selector de Servicio -->
             <div class="form-group">
                 <label for="servicio">Servicio o Espacio</label>
-                <select id="servicio" th:field="*{servicio.id_servicio}" required>
+                <select id="servicio" th:field="*{servicio.id}" required>
                     <option value="" disabled selected>-- Seleccione un servicio --</option>
                     <option th:each="serv : ${servicios}"
-                            th:value="${serv.id_servicio}"
+                            th:value="${serv.id}"
                             th:text="|${serv.nombre} ($${serv.precio})|">Servicio</option>
                 </select>
             </div>

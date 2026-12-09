@@ -3,7 +3,6 @@ package com.example.spa_AdminPanel.service;
 import com.example.spa_AdminPanel.model.*;
 import com.example.spa_AdminPanel.repository.*;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,21 +17,30 @@ public class CitaService {
     private static final List<EstadoCita> ESTADOS_QUE_RESERVAN_HORARIO =
             List.of(EstadoCita.PENDIENTE, EstadoCita.CONFIRMADA);
 
-    @Autowired
-    private CitaRepository citaRepository;
+    private final CitaRepository citaRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final ServicioRepository servicioRepository;
+    private final TerapeutaRepository terapeutaRepository;
+    private final SalaRepository salaRepository;
 
-    private ClienteRepository clienteRepository;
-
-    private ServicioRepository servicioRepository;
-
-    private TerapeutaRepository terapeutaRepository;
-
-    private SalaRepository salaRepository;
-
+    public CitaService(CitaRepository citaRepository, UsuarioRepository usuarioRepository,
+                       ServicioRepository servicioRepository, TerapeutaRepository terapeutaRepository,
+                       SalaRepository salaRepository) {
+        this.citaRepository = citaRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.servicioRepository = servicioRepository;
+        this.terapeutaRepository = terapeutaRepository;
+        this.salaRepository = salaRepository;
+    }
 
     @Transactional(readOnly = true)
     public List<Cita> obtenerCitas() {
         return citaRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Cita> obtenerCitasDeUsuario(Long idUsuario) {
+        return citaRepository.findByUsuarioId(idUsuario);
     }
 
     @Transactional(readOnly = true)
@@ -43,28 +51,28 @@ public class CitaService {
 
     @Transactional(readOnly = true)
     public List<Cita> obtenerCitasPendientesDeUsuario(Long idUsuario) {
-        if (!clienteRepository.existsById(idUsuario)) {
-            throw new EntityNotFoundException("El cliente no existe");
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new EntityNotFoundException("El usuario no existe");
         }
-        return citaRepository.findByClienteYEstado(idUsuario, EstadoCita.PENDIENTE);
+        return citaRepository.findByUsuarioYEstado(idUsuario, EstadoCita.PENDIENTE);
     }
 
     @Transactional
     public Cita reservarCita(Cita cita) {
         // detalles de la cita
-        if (cita == null || cita.getCliente() == null || cita.getServicio() == null
+        if (cita == null || cita.getUsuario() == null || cita.getServicio() == null
                 || cita.getTerapeuta() == null
                 || cita.getSala() == null
-                || cita.getCliente().getId_cliente() == null
+                || cita.getUsuario().getIdUsuario() == null
                 || cita.getServicio().getId() == null
                 || cita.getTerapeuta().getId_terapeuta() == null
                 || cita.getSala().getId_sala() == null
                 || cita.getFecha_hora_inicio() == null) {
-            throw new IllegalArgumentException("La cita debe incluir cliente, servicio, terapeuta, sala y fecha de inicio");
+            throw new IllegalArgumentException("La cita debe incluir usuario, servicio, terapeuta, sala y fecha de inicio");
         }
 
-        Cliente cliente = clienteRepository.findById(cita.getCliente().getId_cliente())
-                .orElseThrow(() -> new EntityNotFoundException("El cliente no existe"));
+        Usuario usuario = usuarioRepository.findById(cita.getUsuario().getIdUsuario())
+                .orElseThrow(() -> new EntityNotFoundException("El usuario no existe"));
 
         Servicio servicio = servicioRepository.findById(cita.getServicio().getId())
                 .orElseThrow(() -> new EntityNotFoundException("El servicio no existe"));
@@ -75,9 +83,6 @@ public class CitaService {
         Sala sala = salaRepository.findById(cita.getSala().getId_sala())
                 .orElseThrow(() -> new EntityNotFoundException("La sala no existe"));
 
-        if (!cliente.isActivo()) {
-            throw new IllegalStateException("No se puede reservar una cita para un cliente inactivo");
-        }
         if (!sala.isActiva()) {
             throw new IllegalStateException("No se puede reservar una cita en una sala inactiva");
         }
@@ -90,7 +95,7 @@ public class CitaService {
                 || !Objects.equals(terapeuta.getSucursal().getId_sucursal(), sala.getSucursal().getId_sucursal())) {
             throw new IllegalStateException("El terapeuta y la sala deben pertenecer a la misma sucursal");
         }
-        if (servicio.getMinutos_duracion() == null || servicio.getMinutos_duracion() <= 0) {
+        if (servicio.getDuracion() == null || servicio.getDuracion() <= 0) {
             throw new IllegalStateException("El servicio debe tener una duración válida");
         }
         if (servicio.getPrecio() == null || servicio.getPrecio() <= 0) {
@@ -101,7 +106,7 @@ public class CitaService {
         if (!inicio.isAfter(LocalDateTime.now())) {
             throw new IllegalArgumentException("La fecha de la cita debe ser futura");
         }
-        LocalDateTime fin = inicio.plusMinutes(servicio.getMinutos_duracion());
+        LocalDateTime fin = inicio.plusMinutes(servicio.getDuracion());
 
         if (citaRepository.existeConflictoDeTerapeuta(
                 terapeuta.getId_terapeuta(), ESTADOS_QUE_RESERVAN_HORARIO, inicio, fin)) {
@@ -112,7 +117,7 @@ public class CitaService {
             throw new IllegalStateException("La sala ya está reservada en ese horario");
         }
 
-        cita.setCliente(cliente);
+        cita.setUsuario(usuario);
         cita.setServicio(servicio);
         cita.setTerapeuta(terapeuta);
         cita.setSala(sala);

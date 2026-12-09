@@ -53,7 +53,7 @@ public class TerapeutaService {
     @Transactional
     public Terapeuta guardarTerapeuta(Terapeuta terapeuta) {
         validarTerapeuta(terapeuta);
-        terapeuta.setUsuario(usuarioRepository.findById(terapeuta.getUsuario().getId_usuario())
+        terapeuta.setUsuario(usuarioRepository.findById(terapeuta.getUsuario().getIdUsuario())
                 .orElseThrow(() -> new EntityNotFoundException("El usuario del terapeuta no existe")));
         if (terapeuta.getSucursal() != null) {
             if (terapeuta.getSucursal().getId_sucursal() == null) {
@@ -90,7 +90,7 @@ public class TerapeutaService {
 
     private void validarTerapeuta(Terapeuta terapeuta) {
         if (terapeuta == null || terapeuta.getUsuario() == null
-                || terapeuta.getUsuario().getId_usuario() == null) {
+                || terapeuta.getUsuario().getIdUsuario() == null) {
             throw new IllegalArgumentException("El terapeuta debe estar asociado a un usuario existente");
         }
     }

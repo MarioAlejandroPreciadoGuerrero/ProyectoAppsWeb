@@ -10,11 +10,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface CitaRepository extends JpaRepository<Cita, Long> {
-    @Query("SELECT c FROM Cita c WHERE c.cliente.id_cliente = :idCliente AND c.estado = :estado")
-    List<Cita> findByClienteYEstado(
-            @Param("idCliente") Long idCliente,
+    @Query("SELECT c FROM Cita c WHERE c.usuario.idUsuario = :idUsuario AND c.estado = :estado")
+    List<Cita> findByUsuarioYEstado(
+            @Param("idUsuario") Long idUsuario,
             @Param("estado") EstadoCita estado
     );
+
+    @Query("SELECT c FROM Cita c WHERE c.usuario.idUsuario = :idUsuario")
+    List<Cita> findByUsuarioId(@Param("idUsuario") Long idUsuario);
 
     @Query("""
             SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END

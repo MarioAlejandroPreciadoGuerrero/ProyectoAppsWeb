@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Date;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -30,8 +32,22 @@ public class UsuarioService {
             throw new IllegalStateException("Ya existe un usuario registrado con ese correo");
         }
         user.setEmail(user.getEmail().trim());
-        // Se eliminó la encriptación aquí porque tu AuthController ya la encripta
+        user.setContrasenia(passwordEncoder.encode(user.getContrasenia()));
+        if (user.getFechaRegistro() == null) {
+            user.setFechaRegistro(new Date());
+        }
         return usuarioRepository.save(user);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Usuario> obtenerUsuarios() {
+        return usuarioRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Usuario obtenerUsuarioPorId(Long idUsuario) {
+        return usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EntityNotFoundException("El usuario no existe"));
     }
 
     @Transactional(readOnly = true)
@@ -42,8 +58,7 @@ public class UsuarioService {
         Optional<Usuario> usuarioOpt = usuarioRepository.findUsuarioByEmail(email);
         if (usuarioOpt.isPresent()) {
             Usuario user = usuarioOpt.get();
-            // Esto ahora funcionará correctamente porque la contraseña en BD solo tiene 1 encriptación
-            if (user.isActivo() && passwordEncoder.matches(password, user.getContrasenia())) {
+            if (passwordEncoder.matches(password, user.getContrasenia())) {
                 return user;
             }
         }
@@ -61,10 +76,10 @@ public class UsuarioService {
 
     @Transactional
     public void actualizarUsuario(Usuario cambios) {
-        if (cambios == null || cambios.getId_usuario() == null) {
+        if (cambios == null || cambios.getIdUsuario() == null) {
             throw new IllegalArgumentException("El id del usuario es obligatorio");
         }
-        Usuario usuario = usuarioRepository.findById(cambios.getId_usuario())
+        Usuario usuario = usuarioRepository.findById(cambios.getIdUsuario())
                 .orElseThrow(() -> new EntityNotFoundException("El usuario no existe"));
         aplicarCambios(usuario, cambios);
         usuarioRepository.save(usuario);
@@ -73,14 +88,6 @@ public class UsuarioService {
     @Transactional
     public void actualizarParcialmenteUsuario(Usuario cambios) {
         actualizarUsuario(cambios);
-    }
-
-    @Transactional
-    public void deshabilitarUsuario(Long idUsuario) {
-        Usuario usuario = usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new EntityNotFoundException("El usuario no existe"));
-        usuario.setActivo(false);
-        usuarioRepository.save(usuario);
     }
 
     private void validarUsuarioNuevo(Usuario user) {
@@ -98,19 +105,13 @@ public class UsuarioService {
         if (cambios.getEmail() != null && !cambios.getEmail().isBlank()) {
             String email = cambios.getEmail().trim();
             Optional<Usuario> existente = usuarioRepository.findUsuarioByEmail(email);
-            if (existente.isPresent() && !existente.get().getId_usuario().equals(usuario.getId_usuario())) {
+            if (existente.isPresent() && !existente.get().getIdUsuario().equals(usuario.getIdUsuario())) {
                 throw new IllegalStateException("Ya existe un usuario registrado con ese correo");
             }
             usuario.setEmail(email);
         }
-        if (cambios.getTelefono() != null) {
-            usuario.setTelefono(cambios.getTelefono());
-        }
         if (cambios.getContrasenia() != null && !cambios.getContrasenia().isBlank()) {
             usuario.setContrasenia(passwordEncoder.encode(cambios.getContrasenia()));
-        }
-        if (cambios.getRol() != null) {
-            usuario.setRol(cambios.getRol());
         }
     }
 }

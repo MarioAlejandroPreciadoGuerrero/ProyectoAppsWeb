@@ -6,7 +6,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalTime;
 import java.util.List;
 
 @Data
@@ -20,26 +19,26 @@ public class Sucursal {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id_sucursal;
 
-    @Column
+    @Column(nullable = false)
     private String nombre;
 
-    @Column
+    @Column(nullable = false)
     private String direccion;
 
-    @Column
+    @Column(nullable = false)
     private String colonia;
 
-    @Column
+    @Column(nullable = false)
     private String codigo_postal;
 
     @Column
     private String telefono;
 
-    @Column
-    private LocalTime hora_apertura;
+    @Column(nullable = false)
+    private String hora_apertura;
 
-    @Column
-    private LocalTime hora_cierre;
+    @Column(nullable = false)
+    private String hora_cierre;
 
     @OneToMany(mappedBy = "sucursal", cascade = CascadeType.ALL)
     private List<Terapeuta> terapeutas;

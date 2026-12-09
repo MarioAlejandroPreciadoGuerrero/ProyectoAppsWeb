@@ -24,9 +24,9 @@ public class Servicio {
     private String nombre;
 
     @Column(nullable = false)
-    private Integer minutos_duracion;
+    private Integer duracion;
 
-    @Column
+    @Column(nullable = false)
     private String descripcion;
 
     @Column(nullable = false)

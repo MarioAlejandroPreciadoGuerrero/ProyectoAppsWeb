@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 //este controlador se encarga de lo relacionado a citas
 
@@ -18,7 +17,7 @@ public class CitaController {
     private CitaService citaService;
 
     @Autowired
-    private ClienteService clienteService;
+    private UsuarioService usuarioService;
 
     @Autowired
     private ServicioService servicioService;
@@ -36,7 +35,7 @@ public class CitaController {
     @GetMapping("/nueva")
     public String mostrarFormulario(Model model) {
         model.addAttribute("cita", new Cita());
-        model.addAttribute("clientes", clienteService.obtenerClientes());
+        model.addAttribute("usuarios", usuarioService.obtenerUsuarios());
         model.addAttribute("servicios", servicioService.obtenerServicios());
         model.addAttribute("terapeutas", terapeutaService.obtenerTerapeutas());
         return "admin/crear-reservacion";
@@ -64,11 +63,11 @@ public class CitaController {
         return "citas/detalle";
     }
 
-    //retorna una lista de citas pendientes de un cliente con el id
-    @GetMapping("/cliente/{idCliente}/pendientes")
-    public String listarPendientes(@PathVariable Long idCliente, Model model) {
-        model.addAttribute("citas", citaService.obtenerCitasPendientesDeUsuario(idCliente));
-        model.addAttribute("idCliente", idCliente);
+    //retorna una lista de citas pendientes de un usuario con el id
+    @GetMapping("/usuario/{idUsuario}/pendientes")
+    public String listarPendientes(@PathVariable Long idUsuario, Model model) {
+        model.addAttribute("citas", citaService.obtenerCitasPendientesDeUsuario(idUsuario));
+        model.addAttribute("idUsuario", idUsuario);
         return "citas/lista";
     }
 
